@@ -1,0 +1,43 @@
+package ru.db_editor.controller;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+import ru.db_editor.model.dto.RenameSchemeRequest;
+import ru.db_editor.model.dto.SchemeDto;
+import ru.db_editor.service.scheme.SchemeService;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/schemes")
+@RequiredArgsConstructor
+public class SchemeController {
+
+    private final SchemeService schemeService;
+
+    @GetMapping
+    public List<SchemeDto> getSchemes(Authentication auth) {
+        return schemeService.getUserSchemes(auth.getName());
+    }
+
+    @PostMapping("/new")
+    public SchemeDto createScheme(Authentication auth) {
+        return schemeService.createScheme(auth.getName());
+    }
+
+    @PatchMapping("/{id}/rename")
+    public SchemeDto renameScheme(@PathVariable Integer id, @RequestBody RenameSchemeRequest request, Authentication auth) {
+        return schemeService.renameScheme(auth.getName(), id, request.getName());
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteScheme(
+            @PathVariable Integer id,
+            Authentication auth
+    ) {
+        schemeService.deleteScheme(auth.getName(), id);
+        return ResponseEntity.noContent().build();
+    }
+}
