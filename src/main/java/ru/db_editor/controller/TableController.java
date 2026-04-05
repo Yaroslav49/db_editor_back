@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import ru.db_editor.model.dto.AttributeDto;
 import ru.db_editor.model.dto.RenameTableRequest;
@@ -29,8 +30,8 @@ public class TableController {
     private final TableService tableService;
 
     @GetMapping
-    public List<TableDto> getTables(@RequestBody SchemeIdRequest request, Authentication auth) {
-        return tableService.getUserTables(auth.getName(), request.getSchemeId());
+    public List<TableDto> getTables(@RequestParam Integer schemeId, Authentication auth) {
+        return tableService.getUserTables(auth.getName(), schemeId);
     }
 
     @PostMapping("/new")
@@ -44,8 +45,8 @@ public class TableController {
     }
 
     @GetMapping("/{id}")
-    public TableDetailsDto getTable(@PathVariable Integer id, Authentication auth) {
-        return tableService.getTable(auth.getName(), id);
+    public TableDetailsDto getTable(@PathVariable Integer id, @RequestParam Integer schemeId, Authentication auth) {
+        return tableService.getTable(auth.getName(), id, schemeId);
     }
 
     @PostMapping("/{id}/attributes/new")

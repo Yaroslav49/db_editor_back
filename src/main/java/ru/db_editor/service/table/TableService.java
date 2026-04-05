@@ -91,8 +91,17 @@ public class TableService {
         tableRepository.delete(table);
     }
 
-    public TableDetailsDto getTable(String login, Integer tableId) {
+    public TableDetailsDto getTable(String login, Integer tableId, Integer schemeId) {
+        Scheme scheme = getAccessibleScheme(schemeId, login);
         DbTable table = getAccessibleTable(tableId, login);
+
+        if (!table.getScheme().getId().equals(scheme.getId())) {
+            throw new AppException(
+                    "TABLE_NOT_FOUND",
+                    "Table not found",
+                    HttpStatus.NOT_FOUND
+            );
+        }
 
         List<AttributeDto> attributes = attributeRepository.findAllByTable_Id(table.getId())
                 .stream()
