@@ -4,10 +4,17 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import ru.db_editor.exception.AppException;
+import ru.db_editor.model.dto.AttributeDto;
+import ru.db_editor.model.dto.SaveAttributeRequest;
+import ru.db_editor.model.dto.TableDetailsDto;
 import ru.db_editor.model.dto.TableDto;
+import ru.db_editor.model.entity.Attribute;
+import ru.db_editor.model.entity.DataType;
 import ru.db_editor.model.entity.DbTable;
 import ru.db_editor.model.entity.Scheme;
 import ru.db_editor.model.entity.User;
+import ru.db_editor.repository.AttributeRepository;
+import ru.db_editor.repository.DataTypeRepository;
 import ru.db_editor.repository.SchemeRepository;
 import ru.db_editor.repository.TableRepository;
 import ru.db_editor.repository.UserRepository;
@@ -18,6 +25,8 @@ import java.util.List;
 @RequiredArgsConstructor
 public class TableService {
 
+    private final AttributeRepository attributeRepository;
+    private final DataTypeRepository dataTypeRepository;
     private final TableRepository tableRepository;
     private final SchemeRepository schemeRepository;
     private final UserRepository userRepository;
@@ -54,27 +63,14 @@ public class TableService {
 
         table = tableRepository.save(table);
 
-        table.setName("Таблица " + table.getId());
+        table.setName("\u0422\u0430\u0431\u043b\u0438\u0446\u0430 " + table.getId());
         tableRepository.save(table);
 
         return new TableDto(table.getId(), table.getName());
     }
 
     public TableDto renameTable(String login, Integer tableId, String newName) {
-        DbTable table = tableRepository.findById(tableId)
-                .orElseThrow(() -> new AppException(
-                        "TABLE_NOT_FOUND",
-                        "Table not found",
-                        HttpStatus.NOT_FOUND
-                ));
-
-        if (!table.getScheme().getAuthor().getLogin().equals(login)) {
-            throw new AppException(
-                    "FORBIDDEN",
-                    "You don't have access to this table",
-                    HttpStatus.FORBIDDEN
-            );
-        }
+        DbTable table = getAccessibleTable(tableId, login);
 
         if (newName == null || newName.isBlank()) {
             throw new AppException(
@@ -91,22 +87,69 @@ public class TableService {
     }
 
     public void deleteTable(String login, Integer tableId) {
-        DbTable table = tableRepository.findById(tableId)
+        DbTable table = getAccessibleTable(tableId, login);
+        tableRepository.delete(table);
+    }
+
+    public TableDetailsDto getTable(String login, Integer tableId) {
+        DbTable table = getAccessibleTable(tableId, login);
+
+        List<AttributeDto> attributes = attributeRepository.findAllByTable_Id(table.getId())
+                .stream()
+                .map(this::toAttributeDto)
+                .toList();
+
+        return new TableDetailsDto(table.getId(), table.getName(), attributes);
+    }
+
+    public AttributeDto createAttribute(String login, Integer tableId, SaveAttributeRequest request) {
+        DbTable table = getAccessibleTable(tableId, login);
+        validateAttributeRequest(request);
+
+        DataType dataType = getExistingDataType(request.getTypeId());
+
+        Attribute attribute = new Attribute();
+        attribute.setTable(table);
+        attribute.setType(dataType);
+        attribute.setName(request.getName());
+        attribute.setIsPk(request.getIsPk());
+        attribute.setNullable(request.getNullable());
+        attribute.setUnique(request.getUnique());
+
+        attribute = attributeRepository.save(attribute);
+
+        return toAttributeDto(attribute);
+    }
+
+    public AttributeDto updateAttribute(String login, Integer attributeId, SaveAttributeRequest request) {
+        validateAttributeRequest(request);
+
+        Attribute attribute = attributeRepository.findById(attributeId)
                 .orElseThrow(() -> new AppException(
-                        "TABLE_NOT_FOUND",
-                        "Table not found",
+                        "ATTRIBUTE_NOT_FOUND",
+                        "Attribute not found",
                         HttpStatus.NOT_FOUND
                 ));
 
-        if (!table.getScheme().getAuthor().getLogin().equals(login)) {
+        if (!attribute.getTable().getScheme().getAuthor().getLogin().equals(login)) {
             throw new AppException(
                     "FORBIDDEN",
-                    "You don't have access to this table",
+                    "You don't have access to this attribute",
                     HttpStatus.FORBIDDEN
             );
         }
 
-        tableRepository.delete(table);
+        DataType dataType = getExistingDataType(request.getTypeId());
+
+        attribute.setName(request.getName());
+        attribute.setType(dataType);
+        attribute.setIsPk(request.getIsPk());
+        attribute.setNullable(request.getNullable());
+        attribute.setUnique(request.getUnique());
+
+        attributeRepository.save(attribute);
+
+        return toAttributeDto(attribute);
     }
 
     private Scheme getAccessibleScheme(Integer schemeId, String login) {
@@ -134,5 +177,86 @@ public class TableService {
         }
 
         return scheme;
+    }
+
+    private DbTable getAccessibleTable(Integer tableId, String login) {
+        if (tableId == null) {
+            throw new AppException(
+                    "VALIDATION_ERROR",
+                    "Table id is required",
+                    HttpStatus.BAD_REQUEST
+            );
+        }
+
+        DbTable table = tableRepository.findById(tableId)
+                .orElseThrow(() -> new AppException(
+                        "TABLE_NOT_FOUND",
+                        "Table not found",
+                        HttpStatus.NOT_FOUND
+                ));
+
+        if (!table.getScheme().getAuthor().getLogin().equals(login)) {
+            throw new AppException(
+                    "FORBIDDEN",
+                    "You don't have access to this table",
+                    HttpStatus.FORBIDDEN
+            );
+        }
+
+        return table;
+    }
+
+    private DataType getExistingDataType(Integer typeId) {
+        if (typeId == null) {
+            throw new AppException(
+                    "VALIDATION_ERROR",
+                    "Type id is required",
+                    HttpStatus.BAD_REQUEST
+            );
+        }
+
+        return dataTypeRepository.findById(typeId)
+                .orElseThrow(() -> new AppException(
+                        "DATA_TYPE_NOT_FOUND",
+                        "Data type not found",
+                        HttpStatus.NOT_FOUND
+                ));
+    }
+
+    private void validateAttributeRequest(SaveAttributeRequest request) {
+        if (request == null) {
+            throw new AppException(
+                    "VALIDATION_ERROR",
+                    "Attribute payload is required",
+                    HttpStatus.BAD_REQUEST
+            );
+        }
+
+        if (request.getName() == null || request.getName().isBlank()) {
+            throw new AppException(
+                    "VALIDATION_ERROR",
+                    "Attribute name cannot be empty",
+                    HttpStatus.BAD_REQUEST
+            );
+        }
+
+        if (request.getIsPk() == null || request.getNullable() == null || request.getUnique() == null) {
+            throw new AppException(
+                    "VALIDATION_ERROR",
+                    "Attribute flags are required",
+                    HttpStatus.BAD_REQUEST
+            );
+        }
+    }
+
+    private AttributeDto toAttributeDto(Attribute attribute) {
+        return new AttributeDto(
+                attribute.getId(),
+                attribute.getName(),
+                attribute.getType().getId(),
+                attribute.getIsPk(),
+                attribute.getNullable(),
+                attribute.getUnique()
+        );
     }
 }

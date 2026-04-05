@@ -11,8 +11,11 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import ru.db_editor.model.dto.AttributeDto;
 import ru.db_editor.model.dto.RenameTableRequest;
+import ru.db_editor.model.dto.SaveAttributeRequest;
 import ru.db_editor.model.dto.SchemeIdRequest;
+import ru.db_editor.model.dto.TableDetailsDto;
 import ru.db_editor.model.dto.TableDto;
 import ru.db_editor.service.table.TableService;
 
@@ -38,6 +41,29 @@ public class TableController {
     @PatchMapping("/{id}/rename")
     public TableDto renameTable(@PathVariable Integer id, @RequestBody RenameTableRequest request, Authentication auth) {
         return tableService.renameTable(auth.getName(), id, request.getName());
+    }
+
+    @GetMapping("/{id}")
+    public TableDetailsDto getTable(@PathVariable Integer id, Authentication auth) {
+        return tableService.getTable(auth.getName(), id);
+    }
+
+    @PostMapping("/{id}/attributes/new")
+    public AttributeDto createAttribute(
+            @PathVariable Integer id,
+            @RequestBody SaveAttributeRequest request,
+            Authentication auth
+    ) {
+        return tableService.createAttribute(auth.getName(), id, request);
+    }
+
+    @PatchMapping("/attributes/{id}")
+    public AttributeDto updateAttribute(
+            @PathVariable Integer id,
+            @RequestBody SaveAttributeRequest request,
+            Authentication auth
+    ) {
+        return tableService.updateAttribute(auth.getName(), id, request);
     }
 
     @DeleteMapping("/{id}")
