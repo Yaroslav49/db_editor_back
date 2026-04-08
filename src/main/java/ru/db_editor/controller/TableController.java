@@ -67,6 +67,12 @@ public class TableController {
         return tableService.updateAttribute(auth.getName(), id, request);
     }
 
+    @DeleteMapping("/attributes/{attributeId}")
+    public ResponseEntity<Void> deleteAttribute(@PathVariable Integer attributeId, Authentication auth) {
+        tableService.deleteAttribute(auth.getName(), attributeId);
+        return ResponseEntity.noContent().build();
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteTable(@PathVariable Integer id, Authentication auth) {
         tableService.deleteTable(auth.getName(), id);

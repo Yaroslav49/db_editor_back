@@ -161,6 +161,25 @@ public class TableService {
         return toAttributeDto(attribute);
     }
 
+    public void deleteAttribute(String login, Integer attributeId) {
+        Attribute attribute = attributeRepository.findById(attributeId)
+                .orElseThrow(() -> new AppException(
+                        "ATTRIBUTE_NOT_FOUND",
+                        "Attribute not found",
+                        HttpStatus.NOT_FOUND
+                ));
+
+        if (!attribute.getTable().getScheme().getAuthor().getLogin().equals(login)) {
+            throw new AppException(
+                    "FORBIDDEN",
+                    "You don't have access to this attribute",
+                    HttpStatus.FORBIDDEN
+            );
+        }
+
+        attributeRepository.delete(attribute);
+    }
+
     private Scheme getAccessibleScheme(Integer schemeId, String login) {
         if (schemeId == null) {
             throw new AppException(
