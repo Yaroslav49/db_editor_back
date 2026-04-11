@@ -59,7 +59,6 @@ CREATE TABLE IF NOT EXISTS data_type
     id          smallserial PRIMARY KEY,
     name        varchar(20) NOT NULL UNIQUE,
     category_id smallint    NOT NULL,
-    size        smallint,
     CONSTRAINT fk_data_type_category
         FOREIGN KEY (category_id) REFERENCES type_category (id)
 );
@@ -70,6 +69,7 @@ CREATE TABLE IF NOT EXISTS attribute
     table_id  int         NOT NULL,
     name      varchar(63) NOT NULL,
     type_id   smallint    NOT NULL,
+    size      int,
     is_pk     boolean     NOT NULL,
     nullable  boolean     NOT NULL,
     is_unique boolean     NOT NULL,

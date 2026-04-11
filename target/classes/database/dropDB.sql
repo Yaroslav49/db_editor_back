@@ -1,0 +1,11 @@
+DROP TABLE IF EXISTS relationship_attributes;
+DROP TABLE IF EXISTS relationship;
+DROP TABLE IF EXISTS attribute;
+DROP TABLE IF EXISTS data_type;
+DROP TABLE IF EXISTS tables;
+DROP TABLE IF EXISTS schemes;
+DROP TABLE IF EXISTS users;
+DROP TABLE IF EXISTS type_option;
+DROP TABLE IF EXISTS cardinality;
+DROP TABLE IF EXISTS type_category;
+DROP TABLE IF EXISTS status;

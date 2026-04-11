@@ -22,6 +22,4 @@ public class DataType {
 
     @Column(name = "category_id")
     private Integer categoryId;
-
-    private Integer size;
 }

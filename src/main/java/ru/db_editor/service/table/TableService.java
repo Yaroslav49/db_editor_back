@@ -13,6 +13,7 @@ import ru.db_editor.model.entity.DataType;
 import ru.db_editor.model.entity.DbTable;
 import ru.db_editor.model.entity.Scheme;
 import ru.db_editor.model.entity.User;
+import ru.db_editor.model.enums.DataTypeCategory;
 import ru.db_editor.repository.AttributeRepository;
 import ru.db_editor.repository.DataTypeRepository;
 import ru.db_editor.repository.SchemeRepository;
@@ -121,6 +122,7 @@ public class TableService {
         attribute.setTable(table);
         attribute.setType(dataType);
         attribute.setName(request.getName());
+        attribute.setSize(resolveAttributeSize(dataType, request.getSize()));
         attribute.setIsPk(request.getIsPk());
         attribute.setNullable(request.getNullable());
         attribute.setUnique(request.getUnique());
@@ -152,6 +154,7 @@ public class TableService {
 
         attribute.setName(request.getName());
         attribute.setType(dataType);
+        attribute.setSize(resolveAttributeSize(dataType, request.getSize()));
         attribute.setIsPk(request.getIsPk());
         attribute.setNullable(request.getNullable());
         attribute.setUnique(request.getUnique());
@@ -282,9 +285,18 @@ public class TableService {
                 attribute.getId(),
                 attribute.getName(),
                 attribute.getType().getId(),
+                attribute.getSize(),
                 attribute.getIsPk(),
                 attribute.getNullable(),
                 attribute.getUnique()
         );
+    }
+
+    private Integer resolveAttributeSize(DataType dataType, Integer requestedSize) {
+        if (dataType.getCategoryId() != DataTypeCategory.STRING.getId()) {
+            return null;
+        }
+
+        return requestedSize;
     }
 }

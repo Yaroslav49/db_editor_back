@@ -30,6 +30,8 @@ public class Attribute {
     @JoinColumn(name = "type_id")
     private DataType type;
 
+    private Integer size;
+
     @Column(name = "is_pk")
     private Boolean isPk;
 

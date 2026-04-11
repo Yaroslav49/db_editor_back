@@ -43,37 +43,45 @@ VALUES ('users', 1),
        ('orders', 2);
 
 -- ===== DATA TYPES =====
-INSERT INTO data_type (name, category_id, size)
-VALUES ('INT', 1, 4),
-       ('BIGINT', 1, 8),
-       ('VARCHAR', 2, 255),
-       ('TEXT', 2, NULL),
-       ('DATE', 3, NULL),
-       ('BOOLEAN', 4, NULL);
+INSERT INTO data_type (name, category_id)
+VALUES ('SMALLINT', 1),
+       ('INTEGER', 1),
+       ('BIGINT', 1),
+       ('NUMERIC', 1),
+       ('REAL', 1),
+       ('DOUBLE PRECISION', 1),
+       ('CHAR', 2),
+       ('VARCHAR', 2),
+       ('TEXT', 2),
+       ('DATE', 3),
+       ('TIME', 3),
+       ('TIMESTAMP', 3),
+       ('INTERVAL', 3),
+       ('BOOLEAN', 4);
 
 -- ===== ATTRIBUTES =====
 -- users table (id = 1)
-INSERT INTO attribute (table_id, name, type_id, is_pk, nullable, is_unique)
-VALUES (1, 'id', 1, true, false, true),
-       (1, 'login', 3, false, false, true),
-       (1, 'password', 3, false, false, false);
+INSERT INTO attribute (table_id, name, type_id, size, is_pk, nullable, is_unique)
+VALUES (1, 'id', 2, NULL, true, false, true),
+       (1, 'login', 8, 255, false, false, true),
+       (1, 'password', 8, 255, false, false, false);
 
 -- posts table (id = 2)
-INSERT INTO attribute (table_id, name, type_id, is_pk, nullable, is_unique)
-VALUES (2, 'id', 1, true, false, true),
-       (2, 'title', 3, false, false, false),
-       (2, 'content', 4, false, true, false);
+INSERT INTO attribute (table_id, name, type_id, size, is_pk, nullable, is_unique)
+VALUES (2, 'id', 2, NULL, true, false, true),
+       (2, 'title', 8, 255, false, false, false),
+       (2, 'content', 9, NULL, false, true, false);
 
 -- products table (id = 3)
-INSERT INTO attribute (table_id, name, type_id, is_pk, nullable, is_unique)
-VALUES (3, 'id', 1, true, false, true),
-       (3, 'name', 3, false, false, false),
-       (3, 'price', 1, false, false, false);
+INSERT INTO attribute (table_id, name, type_id, size, is_pk, nullable, is_unique)
+VALUES (3, 'id', 2, NULL, true, false, true),
+       (3, 'name', 8, 255, false, false, false),
+       (3, 'price', 4, NULL, false, false, false);
 
 -- orders table (id = 4)
-INSERT INTO attribute (table_id, name, type_id, is_pk, nullable, is_unique)
-VALUES (4, 'id', 1, true, false, true),
-       (4, 'date', 5, false, false, false);
+INSERT INTO attribute (table_id, name, type_id, size, is_pk, nullable, is_unique)
+VALUES (4, 'id', 2, NULL, true, false, true),
+       (4, 'date', 10, NULL, false, false, false);
 
 -- ===== RELATIONSHIPS =====
 INSERT INTO relationship (name, cardinality_id, on_delete_option_id, on_update_option_id)

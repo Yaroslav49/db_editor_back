@@ -19,8 +19,7 @@ public class DataTypeService {
                 .map(dataType -> new DataTypeDto(
                         dataType.getId(),
                         dataType.getName(),
-                        dataType.getCategoryId(),
-                        dataType.getSize()
+                        dataType.getCategoryId()
                 ))
                 .toList();
     }
