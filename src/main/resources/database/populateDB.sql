@@ -14,8 +14,7 @@ VALUES ('NUMERIC'),
 -- ===== CARDINALITY =====
 INSERT INTO cardinality (value)
 VALUES ('ONE_TO_ONE'),
-       ('ONE_TO_MANY'),
-       ('MANY_TO_MANY');
+       ('ONE_TO_MANY');
 
 -- ===== TYPE OPTION =====
 INSERT INTO type_option (value)
