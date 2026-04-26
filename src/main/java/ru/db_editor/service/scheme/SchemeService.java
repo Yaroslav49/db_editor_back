@@ -27,7 +27,7 @@ public class SchemeService {
                         HttpStatus.NOT_FOUND
                 ));
 
-        return schemeRepository.findAllByAuthor_Id(user.getId())
+        return schemeRepository.findAllByAuthor_IdOrderByIdAsc(user.getId())
                 .stream()
                 .map(s -> new SchemeDto(s.getId(), s.getName()))
                 .toList();

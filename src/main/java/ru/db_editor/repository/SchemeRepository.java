@@ -6,5 +6,5 @@ import ru.db_editor.model.entity.Scheme;
 import java.util.List;
 
 public interface SchemeRepository extends JpaRepository<Scheme, Integer> {
-    List<Scheme> findAllByAuthor_Id(Integer userId);
+    List<Scheme> findAllByAuthor_IdOrderByIdAsc(Integer userId);
 }

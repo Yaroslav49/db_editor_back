@@ -42,7 +42,7 @@ public class TableService {
 
         Scheme scheme = getAccessibleScheme(schemeId, user.getLogin());
 
-        return tableRepository.findAllByScheme_Id(scheme.getId())
+        return tableRepository.findAllByScheme_IdOrderByIdAsc(scheme.getId())
                 .stream()
                 .map(table -> new TableDto(table.getId(), table.getName()))
                 .toList();
@@ -104,7 +104,7 @@ public class TableService {
             );
         }
 
-        List<AttributeDto> attributes = attributeRepository.findAllByTable_Id(table.getId())
+        List<AttributeDto> attributes = attributeRepository.findAllByTable_IdOrderByIdAsc(table.getId())
                 .stream()
                 .map(this::toAttributeDto)
                 .toList();
