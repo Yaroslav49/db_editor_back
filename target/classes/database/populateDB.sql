@@ -1,48 +1,46 @@
--- ===== STATUS =====
+-- STATUS
 INSERT INTO status (name)
 VALUES ('ACTIVE'),
        ('BLOCKED'),
        ('DELETED');
 
--- ===== TYPE CATEGORY =====
+-- TYPE CATEGORY
 INSERT INTO type_category (category)
 VALUES ('NUMERIC'),
        ('STRING'),
        ('DATE'),
        ('BOOLEAN');
 
--- ===== CARDINALITY =====
+-- CARDINALITY
 INSERT INTO cardinality (value)
 VALUES ('ONE_TO_ONE'),
-       ('ONE_TO_MANY'),
-       ('MANY_TO_MANY');
+       ('ONE_TO_MANY');
 
--- ===== TYPE OPTION =====
+-- TYPE OPTION
 INSERT INTO type_option (value)
 VALUES ('NO_ACTION'),
        ('CASCADE'),
        ('SET_NULL'),
        ('RESTRICT');
 
--- ===== USERS =====
+-- USERS
 INSERT INTO users (login, password, status_id)
-VALUES ('admin', 'admin123', 1),
-       ('user1', 'password1', 1),
-       ('user2', 'password2', 2);
+VALUES ('user1', '$2a$10$WwQRvYWSj7T9c18MYWxP6.1fzlq1LkLZfMeWXAKh1B9r27S9WqWOe', 1),
+       ('user2', '$2a$10$WwQRvYWSj7T9c18MYWxP6.1fzlq1LkLZfMeWXAKh1B9r27S9WqWOe', 1);
 
--- ===== SCHEMES =====
+-- SCHEMES
 INSERT INTO schemes (name, author_id)
-VALUES ('Blog DB', 1),
-       ('Shop DB', 2);
+VALUES ('University', 1),
+       ('Shop', 2);
 
--- ===== TABLES =====
+-- TABLES
 INSERT INTO tables (name, scheme_id)
-VALUES ('users', 1),
-       ('posts', 1),
+VALUES ('students', 1),
+       ('groups', 1),
        ('products', 2),
        ('orders', 2);
 
--- ===== DATA TYPES =====
+-- DATA TYPES
 INSERT INTO data_type (name, category_id)
 VALUES ('SMALLINT', 1),
        ('INTEGER', 1),
@@ -59,44 +57,23 @@ VALUES ('SMALLINT', 1),
        ('INTERVAL', 3),
        ('BOOLEAN', 4);
 
--- ===== ATTRIBUTES =====
--- users table (id = 1)
+-- ATTRIBUTES
+-- students
 INSERT INTO attribute (table_id, name, type_id, size, is_pk, nullable, is_unique)
 VALUES (1, 'id', 2, NULL, true, false, true),
-       (1, 'login', 8, 255, false, false, true),
-       (1, 'password', 8, 255, false, false, false);
+       (1, 'name', 8, 255, false, false, true),
+       (1, 'group_id', 1, 255, false, false, false);
 
--- posts table (id = 2)
+-- groups
 INSERT INTO attribute (table_id, name, type_id, size, is_pk, nullable, is_unique)
-VALUES (2, 'id', 2, NULL, true, false, true),
-       (2, 'title', 8, 255, false, false, false),
-       (2, 'content', 9, NULL, false, true, false);
+VALUES (2, 'id', 1, NULL, true, false, true),
+       (2, 'name', 8, 255, false, false, true);
 
--- products table (id = 3)
-INSERT INTO attribute (table_id, name, type_id, size, is_pk, nullable, is_unique)
-VALUES (3, 'id', 2, NULL, true, false, true),
-       (3, 'name', 8, 255, false, false, false),
-       (3, 'price', 4, NULL, false, false, false);
+-- RELATIONSHIPS
+INSERT INTO relationship (name, cardinality_id)
+VALUES ('Students_Groups', 2);
 
--- orders table (id = 4)
-INSERT INTO attribute (table_id, name, type_id, size, is_pk, nullable, is_unique)
-VALUES (4, 'id', 2, NULL, true, false, true),
-       (4, 'date', 10, NULL, false, false, false);
-
--- ===== RELATIONSHIPS =====
-INSERT INTO relationship (name, cardinality_id, on_delete_option_id, on_update_option_id)
-VALUES ('User-Posts', 2, 2, 1), -- ONE_TO_MANY, CASCADE
-       ('Order-Products', 3, 2, 1);
--- MANY_TO_MANY
-
--- ===== RELATIONSHIP_ATTRIBUTES =====
--- User-Posts
-INSERT INTO relationship_attributes (relation_id, attribute_id)
-VALUES (1, 1), -- users.id
-       (1, 4);
--- posts.id
-
--- Order-Products
-INSERT INTO relationship_attributes (relation_id, attribute_id)
-VALUES (2, 10), -- orders.id
-       (2, 7); -- products.id
+-- RELATIONSHIP_ATTRIBUTES
+INSERT INTO relationship_attributes (relation_id, attribute_id, is_first)
+VALUES (1, 4, true),
+       (1, 3, false);
