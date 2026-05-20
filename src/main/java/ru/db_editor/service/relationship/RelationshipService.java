@@ -133,6 +133,7 @@ public class RelationshipService {
     @Transactional
     public void deleteRelationship(String login, Integer relationshipId) {
         Relationship relationship = getAccessibleRelationship(relationshipId, login);
+        relationshipAttributeRepository.deleteAllByRelationship_Id(relationship.getId());
         relationshipRepository.delete(relationship);
     }
 

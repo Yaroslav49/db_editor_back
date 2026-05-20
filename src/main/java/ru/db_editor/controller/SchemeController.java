@@ -5,6 +5,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import ru.db_editor.model.dto.RenameSchemeRequest;
+import ru.db_editor.model.dto.SchemeDetailsDto;
 import ru.db_editor.model.dto.SchemeDto;
 import ru.db_editor.service.scheme.SchemeService;
 
@@ -20,6 +21,11 @@ public class SchemeController {
     @GetMapping
     public List<SchemeDto> getSchemes(Authentication auth) {
         return schemeService.getUserSchemes(auth.getName());
+    }
+
+    @GetMapping("/{schemeId}")
+    public SchemeDetailsDto getScheme(@PathVariable Integer schemeId, Authentication auth) {
+        return schemeService.getSchemeDetails(auth.getName(), schemeId);
     }
 
     @PostMapping("/new")
