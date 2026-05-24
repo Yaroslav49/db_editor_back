@@ -18,6 +18,7 @@ import ru.db_editor.model.dto.SaveAttributeRequest;
 import ru.db_editor.model.dto.SchemeIdRequest;
 import ru.db_editor.model.dto.TableDetailsDto;
 import ru.db_editor.model.dto.TableDto;
+import ru.db_editor.model.dto.UpdateAttributeRequest;
 import ru.db_editor.service.table.TableService;
 
 import java.util.List;
@@ -65,6 +66,14 @@ public class TableController {
             Authentication auth
     ) {
         return tableService.updateAttribute(auth.getName(), id, request);
+    }
+
+    @PatchMapping("/attributes")
+    public List<AttributeDto> updateAttributes(
+            @RequestBody List<UpdateAttributeRequest> requests,
+            Authentication auth
+    ) {
+        return tableService.updateAttributes(auth.getName(), requests);
     }
 
     @DeleteMapping("/attributes/{attributeId}")

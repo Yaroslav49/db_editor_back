@@ -7,7 +7,9 @@ import org.springframework.web.bind.annotation.*;
 import ru.db_editor.model.dto.RenameSchemeRequest;
 import ru.db_editor.model.dto.SchemeDetailsDto;
 import ru.db_editor.model.dto.SchemeDto;
+import ru.db_editor.model.dto.SqlScriptResponse;
 import ru.db_editor.service.scheme.SchemeService;
+import ru.db_editor.service.sql.SqlScriptGeneratorService;
 
 import java.util.List;
 
@@ -17,6 +19,7 @@ import java.util.List;
 public class SchemeController {
 
     private final SchemeService schemeService;
+    private final SqlScriptGeneratorService sqlScriptGeneratorService;
 
     @GetMapping
     public List<SchemeDto> getSchemes(Authentication auth) {
@@ -26,6 +29,15 @@ public class SchemeController {
     @GetMapping("/{schemeId}")
     public SchemeDetailsDto getScheme(@PathVariable Integer schemeId, Authentication auth) {
         return schemeService.getSchemeDetails(auth.getName(), schemeId);
+    }
+
+    @GetMapping("/{schemeId}/generate_sql")
+    public SqlScriptResponse generateSql(
+            @PathVariable Integer schemeId,
+            @RequestParam String dialect,
+            Authentication auth
+    ) {
+        return new SqlScriptResponse(sqlScriptGeneratorService.generate(auth.getName(), schemeId, dialect));
     }
 
     @PostMapping("/new")

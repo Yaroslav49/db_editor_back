@@ -8,6 +8,7 @@ import ru.db_editor.model.dto.AttributeDto;
 import ru.db_editor.model.dto.SaveAttributeRequest;
 import ru.db_editor.model.dto.TableDetailsDto;
 import ru.db_editor.model.dto.TableDto;
+import ru.db_editor.model.dto.UpdateAttributeRequest;
 import ru.db_editor.model.entity.Attribute;
 import ru.db_editor.model.entity.DataType;
 import ru.db_editor.model.entity.DbTable;
@@ -20,7 +21,14 @@ import ru.db_editor.repository.SchemeRepository;
 import ru.db_editor.repository.TableRepository;
 import ru.db_editor.repository.UserRepository;
 
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -142,13 +150,7 @@ public class TableService {
                         HttpStatus.NOT_FOUND
                 ));
 
-        if (!attribute.getTable().getScheme().getAuthor().getLogin().equals(login)) {
-            throw new AppException(
-                    "FORBIDDEN",
-                    "You don't have access to this attribute",
-                    HttpStatus.FORBIDDEN
-            );
-        }
+        validateAttributeAccess(attribute, login);
 
         DataType dataType = getExistingDataType(request.getTypeId());
 
@@ -164,6 +166,55 @@ public class TableService {
         return toAttributeDto(attribute);
     }
 
+    public List<AttributeDto> updateAttributes(String login, List<UpdateAttributeRequest> requests) {
+        validateAttributeUpdateRequests(requests);
+
+        List<Integer> attributeIds = requests.stream()
+                .map(UpdateAttributeRequest::getId)
+                .toList();
+
+        Map<Integer, Attribute> attributesById = attributeRepository.findAllById(attributeIds)
+                .stream()
+                .collect(Collectors.toMap(Attribute::getId, Function.identity()));
+
+        List<Attribute> resultAttributes = new ArrayList<>();
+        List<Attribute> changedAttributes = new ArrayList<>();
+
+        for (UpdateAttributeRequest request : requests) {
+            Attribute attribute = attributesById.get(request.getId());
+
+            if (attribute == null) {
+                continue;
+            }
+
+            validateAttributeRequest(request);
+            validateAttributeAccess(attribute, login);
+
+            DataType dataType = getExistingDataType(request.getTypeId());
+            Integer size = resolveAttributeSize(dataType, request.getSize());
+
+            if (isAttributeChanged(attribute, request, dataType, size)) {
+                attribute.setName(request.getName());
+                attribute.setType(dataType);
+                attribute.setSize(size);
+                attribute.setIsPk(request.getIsPk());
+                attribute.setNullable(request.getNullable());
+                attribute.setUnique(request.getUnique());
+                changedAttributes.add(attribute);
+            }
+
+            resultAttributes.add(attribute);
+        }
+
+        if (!changedAttributes.isEmpty()) {
+            attributeRepository.saveAll(changedAttributes);
+        }
+
+        return resultAttributes.stream()
+                .map(this::toAttributeDto)
+                .toList();
+    }
+
     public void deleteAttribute(String login, Integer attributeId) {
         Attribute attribute = attributeRepository.findById(attributeId)
                 .orElseThrow(() -> new AppException(
@@ -172,13 +223,7 @@ public class TableService {
                         HttpStatus.NOT_FOUND
                 ));
 
-        if (!attribute.getTable().getScheme().getAuthor().getLogin().equals(login)) {
-            throw new AppException(
-                    "FORBIDDEN",
-                    "You don't have access to this attribute",
-                    HttpStatus.FORBIDDEN
-            );
-        }
+        validateAttributeAccess(attribute, login);
 
         attributeRepository.delete(attribute);
     }
@@ -278,6 +323,55 @@ public class TableService {
                     HttpStatus.BAD_REQUEST
             );
         }
+    }
+
+    private void validateAttributeUpdateRequests(List<UpdateAttributeRequest> requests) {
+        if (requests == null) {
+            throw new AppException(
+                    "VALIDATION_ERROR",
+                    "Attributes payload is required",
+                    HttpStatus.BAD_REQUEST
+            );
+        }
+
+        Set<Integer> ids = new HashSet<>();
+
+        for (UpdateAttributeRequest request : requests) {
+            if (request == null || request.getId() == null) {
+                throw new AppException(
+                        "VALIDATION_ERROR",
+                        "Attribute id is required",
+                        HttpStatus.BAD_REQUEST
+                );
+            }
+
+            if (!ids.add(request.getId())) {
+                throw new AppException(
+                        "VALIDATION_ERROR",
+                        "Duplicate attribute id",
+                        HttpStatus.BAD_REQUEST
+                );
+            }
+        }
+    }
+
+    private void validateAttributeAccess(Attribute attribute, String login) {
+        if (!attribute.getTable().getScheme().getAuthor().getLogin().equals(login)) {
+            throw new AppException(
+                    "FORBIDDEN",
+                    "You don't have access to this attribute",
+                    HttpStatus.FORBIDDEN
+            );
+        }
+    }
+
+    private boolean isAttributeChanged(Attribute attribute, SaveAttributeRequest request, DataType dataType, Integer size) {
+        return !Objects.equals(attribute.getName(), request.getName())
+                || !Objects.equals(attribute.getType().getId(), dataType.getId())
+                || !Objects.equals(attribute.getSize(), size)
+                || !Objects.equals(attribute.getIsPk(), request.getIsPk())
+                || !Objects.equals(attribute.getNullable(), request.getNullable())
+                || !Objects.equals(attribute.getUnique(), request.getUnique());
     }
 
     private AttributeDto toAttributeDto(Attribute attribute) {
