@@ -6,7 +6,7 @@ public class UserAlreadyExistsException extends AppException {
     public UserAlreadyExistsException(String login) {
         super(
                 "USER_ALREADY_EXISTS",
-                "User with login '" + login + "' already exists",
+                "Пользователь с логином '" + login + "' уже существует",
                 HttpStatus.CONFLICT
         );
     }

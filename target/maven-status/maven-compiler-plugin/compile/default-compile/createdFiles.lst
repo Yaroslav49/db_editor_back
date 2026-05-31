@@ -1,3 +1,4 @@
+ru\db_editor\model\dto\ErrorResponse.class
 ru\db_editor\model\entity\DbTable.class
 ru\db_editor\repository\DataTypeRepository.class
 ru\db_editor\repository\SchemeRepository.class

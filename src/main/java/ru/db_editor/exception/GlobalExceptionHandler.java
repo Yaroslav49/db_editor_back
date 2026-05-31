@@ -1,22 +1,17 @@
 package ru.db_editor.exception;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-
-import java.util.Map;
+import ru.db_editor.model.dto.ErrorResponse;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
     @ExceptionHandler(AppException.class)
-    public ResponseEntity<?> handleAppException(AppException ex) {
+    public ResponseEntity<ErrorResponse> handleAppException(AppException ex) {
         return ResponseEntity
                 .status(ex.getStatus())
-                .body(Map.of(
-                        "error", ex.getCode(),
-                        "message", ex.getMessage()
-                ));
+                .body(new ErrorResponse(ex.getCode(), ex.getMessage()));
     }
 }

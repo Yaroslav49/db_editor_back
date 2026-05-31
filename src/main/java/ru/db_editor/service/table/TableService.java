@@ -44,7 +44,7 @@ public class TableService {
         User user = userRepository.findByLogin(login)
                 .orElseThrow(() -> new AppException(
                         "USER_NOT_FOUND",
-                        "User not found",
+                        "Пользователь не найден",
                         HttpStatus.NOT_FOUND
                 ));
 
@@ -60,7 +60,7 @@ public class TableService {
         User user = userRepository.findByLogin(login)
                 .orElseThrow(() -> new AppException(
                         "USER_NOT_FOUND",
-                        "User not found",
+                        "Пользователь не найден",
                         HttpStatus.NOT_FOUND
                 ));
 
@@ -84,7 +84,7 @@ public class TableService {
         if (newName == null || newName.isBlank()) {
             throw new AppException(
                     "VALIDATION_ERROR",
-                    "Table name cannot be empty",
+                    "Название таблицы не задано",
                     HttpStatus.BAD_REQUEST
             );
         }
@@ -107,7 +107,7 @@ public class TableService {
         if (!table.getScheme().getId().equals(scheme.getId())) {
             throw new AppException(
                     "TABLE_NOT_FOUND",
-                    "Table not found",
+                    "Таблица не найдена",
                     HttpStatus.NOT_FOUND
             );
         }
@@ -125,6 +125,7 @@ public class TableService {
         validateAttributeRequest(request);
 
         DataType dataType = getExistingDataType(request.getTypeId());
+        validateAttributeTypeRules(request, dataType);
 
         Attribute attribute = new Attribute();
         attribute.setTable(table);
@@ -146,13 +147,14 @@ public class TableService {
         Attribute attribute = attributeRepository.findById(attributeId)
                 .orElseThrow(() -> new AppException(
                         "ATTRIBUTE_NOT_FOUND",
-                        "Attribute not found",
+                        "Атрибут не найден",
                         HttpStatus.NOT_FOUND
                 ));
 
         validateAttributeAccess(attribute, login);
 
         DataType dataType = getExistingDataType(request.getTypeId());
+        validateAttributeTypeRules(request, dataType);
 
         attribute.setName(request.getName());
         attribute.setType(dataType);
@@ -191,6 +193,7 @@ public class TableService {
             validateAttributeAccess(attribute, login);
 
             DataType dataType = getExistingDataType(request.getTypeId());
+            validateAttributeTypeRules(request, dataType);
             Integer size = resolveAttributeSize(dataType, request.getSize());
 
             if (isAttributeChanged(attribute, request, dataType, size)) {
@@ -219,7 +222,7 @@ public class TableService {
         Attribute attribute = attributeRepository.findById(attributeId)
                 .orElseThrow(() -> new AppException(
                         "ATTRIBUTE_NOT_FOUND",
-                        "Attribute not found",
+                        "Атрибут не найден",
                         HttpStatus.NOT_FOUND
                 ));
 
@@ -232,7 +235,7 @@ public class TableService {
         if (schemeId == null) {
             throw new AppException(
                     "VALIDATION_ERROR",
-                    "Scheme id is required",
+                    "Схема не выбрана",
                     HttpStatus.BAD_REQUEST
             );
         }
@@ -240,14 +243,14 @@ public class TableService {
         Scheme scheme = schemeRepository.findById(schemeId)
                 .orElseThrow(() -> new AppException(
                         "SCHEME_NOT_FOUND",
-                        "Scheme not found",
+                        "Схема не найдена",
                         HttpStatus.NOT_FOUND
                 ));
 
         if (!scheme.getAuthor().getLogin().equals(login)) {
             throw new AppException(
                     "FORBIDDEN",
-                    "You don't have access to this scheme",
+                    "Нет доступа к схеме",
                     HttpStatus.FORBIDDEN
             );
         }
@@ -259,7 +262,7 @@ public class TableService {
         if (tableId == null) {
             throw new AppException(
                     "VALIDATION_ERROR",
-                    "Table id is required",
+                    "Таблица не выбрана",
                     HttpStatus.BAD_REQUEST
             );
         }
@@ -267,14 +270,14 @@ public class TableService {
         DbTable table = tableRepository.findById(tableId)
                 .orElseThrow(() -> new AppException(
                         "TABLE_NOT_FOUND",
-                        "Table not found",
+                        "Таблица не найдена",
                         HttpStatus.NOT_FOUND
                 ));
 
         if (!table.getScheme().getAuthor().getLogin().equals(login)) {
             throw new AppException(
                     "FORBIDDEN",
-                    "You don't have access to this table",
+                    "Нет доступа к таблице",
                     HttpStatus.FORBIDDEN
             );
         }
@@ -286,7 +289,7 @@ public class TableService {
         if (typeId == null) {
             throw new AppException(
                     "VALIDATION_ERROR",
-                    "Type id is required",
+                    "Тип атрибута не выбран",
                     HttpStatus.BAD_REQUEST
             );
         }
@@ -294,7 +297,7 @@ public class TableService {
         return dataTypeRepository.findById(typeId)
                 .orElseThrow(() -> new AppException(
                         "DATA_TYPE_NOT_FOUND",
-                        "Data type not found",
+                        "Тип атрибута не найден",
                         HttpStatus.NOT_FOUND
                 ));
     }
@@ -303,7 +306,7 @@ public class TableService {
         if (request == null) {
             throw new AppException(
                     "VALIDATION_ERROR",
-                    "Attribute payload is required",
+                    "Данные атрибута не переданы",
                     HttpStatus.BAD_REQUEST
             );
         }
@@ -311,7 +314,7 @@ public class TableService {
         if (request.getName() == null || request.getName().isBlank()) {
             throw new AppException(
                     "VALIDATION_ERROR",
-                    "Attribute name cannot be empty",
+                    "Название атрибута не задано",
                     HttpStatus.BAD_REQUEST
             );
         }
@@ -319,7 +322,35 @@ public class TableService {
         if (request.getIsPk() == null || request.getNullable() == null || request.getUnique() == null) {
             throw new AppException(
                     "VALIDATION_ERROR",
-                    "Attribute flags are required",
+                    "Не заданы признаки первичного ключа, nullable или unique",
+                    HttpStatus.BAD_REQUEST
+            );
+        }
+
+        if (Boolean.TRUE.equals(request.getIsPk()) && Boolean.TRUE.equals(request.getNullable())) {
+            throw new AppException(
+                    "VALIDATION_ERROR",
+                    "Атрибут первичного ключа не может быть nullable",
+                    HttpStatus.BAD_REQUEST
+            );
+        }
+
+        if (Boolean.TRUE.equals(request.getIsPk()) && Boolean.FALSE.equals(request.getUnique())) {
+            throw new AppException(
+                    "VALIDATION_ERROR",
+                    "Атрибут первичного ключа должен быть unique",
+                    HttpStatus.BAD_REQUEST
+            );
+        }
+    }
+
+    private void validateAttributeTypeRules(SaveAttributeRequest request, DataType dataType) {
+        if (dataType.getCategoryId() == DataTypeCategory.STRING.getId()
+                && request.getSize() != null
+                && request.getSize() <= 0) {
+            throw new AppException(
+                    "VALIDATION_ERROR",
+                    "Размер строкового атрибута должен быть больше 0",
                     HttpStatus.BAD_REQUEST
             );
         }
@@ -329,7 +360,7 @@ public class TableService {
         if (requests == null) {
             throw new AppException(
                     "VALIDATION_ERROR",
-                    "Attributes payload is required",
+                    "Данные атрибутов не переданы",
                     HttpStatus.BAD_REQUEST
             );
         }
@@ -340,7 +371,7 @@ public class TableService {
             if (request == null || request.getId() == null) {
                 throw new AppException(
                         "VALIDATION_ERROR",
-                        "Attribute id is required",
+                        "Атрибут не выбран",
                         HttpStatus.BAD_REQUEST
                 );
             }
@@ -348,7 +379,7 @@ public class TableService {
             if (!ids.add(request.getId())) {
                 throw new AppException(
                         "VALIDATION_ERROR",
-                        "Duplicate attribute id",
+                        "Атрибуты не должны повторяться",
                         HttpStatus.BAD_REQUEST
                 );
             }
@@ -359,7 +390,7 @@ public class TableService {
         if (!attribute.getTable().getScheme().getAuthor().getLogin().equals(login)) {
             throw new AppException(
                     "FORBIDDEN",
-                    "You don't have access to this attribute",
+                    "Нет доступа к атрибуту",
                     HttpStatus.FORBIDDEN
             );
         }

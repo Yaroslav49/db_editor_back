@@ -79,9 +79,76 @@ class TableServiceTest {
                 updateRequest(1, "second", 1, null, false, true, false)
         )))
                 .isInstanceOf(AppException.class)
-                .hasMessage("Duplicate attribute id");
+                .hasMessage("Атрибуты не должны повторяться");
 
         verify(attributeRepository, never()).findAllById(any());
+        verify(attributeRepository, never()).saveAll(any());
+    }
+
+    @Test
+    void updateAttributesRejectsNullablePrimaryKey() {
+        DataType stringType = dataType(1, DataTypeCategory.STRING.getId());
+        Attribute attribute = attribute(1, "id", stringType, 255, false, true, false);
+
+        when(attributeRepository.findAllById(List.of(1))).thenReturn(List.of(attribute));
+
+        assertThatThrownBy(() -> tableService.updateAttributes("user", List.of(
+                updateRequest(1, "id", 1, 255, true, true, true)
+        )))
+                .isInstanceOf(AppException.class)
+                .hasMessage("Атрибут первичного ключа не может быть nullable");
+
+        verify(attributeRepository, never()).saveAll(any());
+    }
+
+    @Test
+    void updateAttributesRejectsNonUniquePrimaryKey() {
+        DataType stringType = dataType(1, DataTypeCategory.STRING.getId());
+        Attribute attribute = attribute(1, "id", stringType, 255, false, true, false);
+
+        when(attributeRepository.findAllById(List.of(1))).thenReturn(List.of(attribute));
+
+        assertThatThrownBy(() -> tableService.updateAttributes("user", List.of(
+                updateRequest(1, "id", 1, 255, true, false, false)
+        )))
+                .isInstanceOf(AppException.class)
+                .hasMessage("Атрибут первичного ключа должен быть unique");
+
+        verify(attributeRepository, never()).saveAll(any());
+    }
+
+    @Test
+    void updateAttributesRejectsNonPositiveStringSize() {
+        DataType stringType = dataType(1, DataTypeCategory.STRING.getId());
+        Attribute attribute = attribute(1, "name", stringType, 255, false, true, false);
+
+        when(attributeRepository.findAllById(List.of(1))).thenReturn(List.of(attribute));
+        when(dataTypeRepository.findById(1)).thenReturn(Optional.of(stringType));
+
+        assertThatThrownBy(() -> tableService.updateAttributes("user", List.of(
+                updateRequest(1, "name", 1, 0, false, true, false)
+        )))
+                .isInstanceOf(AppException.class)
+                .hasMessage("Размер строкового атрибута должен быть больше 0");
+
+        verify(attributeRepository, never()).saveAll(any());
+    }
+
+    @Test
+    void updateAttributesIgnoresNonStringSizeValidation() {
+        DataType numberType = dataType(1, DataTypeCategory.NUMERIC.getId());
+        Attribute attribute = attribute(1, "amount", numberType, null, false, true, false);
+
+        when(attributeRepository.findAllById(List.of(1))).thenReturn(List.of(attribute));
+        when(dataTypeRepository.findById(1)).thenReturn(Optional.of(numberType));
+
+        List<AttributeDto> result = tableService.updateAttributes("user", List.of(
+                updateRequest(1, "amount", 1, 0, false, true, false)
+        ));
+
+        assertThat(result)
+                .extracting(AttributeDto::getSize)
+                .containsExactly((Integer) null);
         verify(attributeRepository, never()).saveAll(any());
     }
 

@@ -21,6 +21,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
 
+/**
+ * Сервис генерации SQL-скриптов создания таблиц и связей для схемы пользователя.
+ */
 @Service
 @RequiredArgsConstructor
 public class SqlScriptGeneratorService {
@@ -32,6 +35,14 @@ public class SqlScriptGeneratorService {
     private final SqlDialectProvider sqlDialectProvider;
     private final TableRepository tableRepository;
 
+    /**
+     * Генерирует SQL-скрипт для указанной схемы в выбранном SQL-диалекте.
+     *
+     * @param login логин пользователя, запрашивающего генерацию
+     * @param schemeId идентификатор схемы
+     * @param dialectCode код SQL-диалекта
+     * @return DDL-скрипт для создания таблиц и внешних ключей
+     */
     public String generate(String login, Integer schemeId, String dialectCode) {
         Scheme scheme = getAccessibleScheme(schemeId, login);
         SqlDialect dialect = sqlDialectProvider.get(dialectCode);
@@ -49,6 +60,13 @@ public class SqlScriptGeneratorService {
         return sql.toString();
     }
 
+    /**
+     * Добавляет в SQL-скрипт инструкции создания таблиц.
+     *
+     * @param sql формируемый SQL-скрипт
+     * @param dialect выбранный SQL-диалект
+     * @param tables список таблиц схемы
+     */
     private void appendCreateTables(StringBuilder sql, SqlDialect dialect, List<DbTable> tables) {
         for (DbTable table : tables) {
             List<Attribute> attributes = attributeRepository.findAllByTable_IdOrderByIdAsc(table.getId());
@@ -73,6 +91,13 @@ public class SqlScriptGeneratorService {
         }
     }
 
+    /**
+     * Формирует SQL-описание отдельного столбца таблицы.
+     *
+     * @param dialect выбранный SQL-диалект
+     * @param attribute атрибут таблицы
+     * @return SQL-описание столбца
+     */
     private String buildColumnDefinition(SqlDialect dialect, Attribute attribute) {
         StringBuilder column = new StringBuilder();
         column.append(dialect.quote(attribute.getName()))
@@ -90,6 +115,14 @@ public class SqlScriptGeneratorService {
         return column.toString();
     }
 
+    /**
+     * Добавляет в SQL-скрипт инструкции создания внешних ключей для связей таблиц.
+     *
+     * @param sql формируемый SQL-скрипт
+     * @param dialect выбранный SQL-диалект
+     * @param relationships список связей
+     * @param schemeId идентификатор схемы
+     */
     private void appendRelationships(
             StringBuilder sql,
             SqlDialect dialect,
@@ -106,7 +139,7 @@ public class SqlScriptGeneratorService {
             if (mainAttributes.size() != slaveAttributes.size()) {
                 throw new AppException(
                         "RELATIONSHIP_DATA_ERROR",
-                        "Main and slave relationship attributes count must match",
+                        "Количество атрибутов основной и зависимой таблицы должно совпадать",
                         HttpStatus.CONFLICT
                 );
             }
@@ -133,6 +166,14 @@ public class SqlScriptGeneratorService {
         }
     }
 
+    /**
+     * Добавляет действие ссылочной целостности для операции удаления или обновления.
+     *
+     * @param sql формируемый SQL-скрипт
+     * @param dialect выбранный SQL-диалект
+     * @param operation SQL-операция, для которой добавляется действие
+     * @param typeOption выбранная опция действия
+     */
     private void appendTypeOption(StringBuilder sql, SqlDialect dialect, String operation, TypeOption typeOption) {
         if (typeOption == null) {
             return;
@@ -144,6 +185,14 @@ public class SqlScriptGeneratorService {
                 .append(dialect.referentialAction(typeOption.getValue()));
     }
 
+    /**
+     * Получает атрибуты одной стороны связи, относящиеся к указанной схеме.
+     *
+     * @param relationshipAttributes атрибуты связи
+     * @param first признак основной стороны связи
+     * @param schemeId идентификатор схемы
+     * @return список атрибутов выбранной стороны связи
+     */
     private List<Attribute> resolveAttributes(
             List<RelationshipAttribute> relationshipAttributes,
             boolean first,
@@ -156,6 +205,12 @@ public class SqlScriptGeneratorService {
                 .toList();
     }
 
+    /**
+     * Определяет единственную таблицу, которой принадлежат переданные атрибуты.
+     *
+     * @param attributes список атрибутов одной стороны связи
+     * @return таблица, которой принадлежат атрибуты
+     */
     private DbTable resolveSingleTable(List<Attribute> attributes) {
         List<DbTable> tables = attributes.stream()
                 .map(Attribute::getTable)
@@ -165,7 +220,7 @@ public class SqlScriptGeneratorService {
         if (tables.size() != 1) {
             throw new AppException(
                     "RELATIONSHIP_DATA_ERROR",
-                    "Relationship attributes must belong to one table on each side",
+                    "Атрибуты связи должны принадлежать одной таблице на каждой стороне",
                     HttpStatus.CONFLICT
             );
         }
@@ -173,12 +228,25 @@ public class SqlScriptGeneratorService {
         return tables.get(0);
     }
 
+    /**
+     * Объединяет имена атрибутов в SQL-список с учетом экранирования диалекта.
+     *
+     * @param dialect выбранный SQL-диалект
+     * @param attributes список атрибутов
+     * @return строка с перечислением имен атрибутов
+     */
     private String joinAttributeNames(SqlDialect dialect, List<Attribute> attributes) {
         return attributes.stream()
                 .map(attribute -> dialect.quote(attribute.getName()))
                 .collect(Collectors.joining(", "));
     }
 
+    /**
+     * Формирует имя ограничения внешнего ключа на основе названия и идентификатора связи.
+     *
+     * @param relationship связь, для которой создается ограничение
+     * @return имя ограничения внешнего ключа
+     */
     private String buildConstraintName(Relationship relationship) {
         String relationshipName = relationship.getName();
         if (relationshipName == null || relationshipName.isBlank()) {
@@ -196,11 +264,18 @@ public class SqlScriptGeneratorService {
         return "fk_" + normalizedName + "_" + relationship.getId();
     }
 
+    /**
+     * Загружает схему и проверяет, что она доступна указанному пользователю.
+     *
+     * @param schemeId идентификатор схемы
+     * @param login логин пользователя
+     * @return доступная пользователю схема
+     */
     private Scheme getAccessibleScheme(Integer schemeId, String login) {
         if (schemeId == null) {
             throw new AppException(
                     "VALIDATION_ERROR",
-                    "Scheme id is required",
+                    "Схема не выбрана",
                     HttpStatus.BAD_REQUEST
             );
         }
@@ -208,14 +283,14 @@ public class SqlScriptGeneratorService {
         Scheme scheme = schemeRepository.findById(schemeId)
                 .orElseThrow(() -> new AppException(
                         "SCHEME_NOT_FOUND",
-                        "Scheme not found",
+                        "Схема не найдена",
                         HttpStatus.NOT_FOUND
                 ));
 
         if (!scheme.getAuthor().getLogin().equals(login)) {
             throw new AppException(
                     "FORBIDDEN",
-                    "You don't have access to this scheme",
+                    "Нет доступа к схеме",
                     HttpStatus.FORBIDDEN
             );
         }
@@ -223,6 +298,13 @@ public class SqlScriptGeneratorService {
         return scheme;
     }
 
+    /**
+     * Проверяет, что обе стороны связи полностью принадлежат указанной схеме.
+     *
+     * @param relationshipId идентификатор связи
+     * @param schemeId идентификатор схемы
+     * @return true, если связь относится к указанной схеме
+     */
     private boolean isRelationshipInScheme(Integer relationshipId, Integer schemeId) {
         List<RelationshipAttribute> attributes =
                 relationshipAttributeRepository.findAllByRelationship_IdOrderByAttribute_IdAsc(relationshipId);

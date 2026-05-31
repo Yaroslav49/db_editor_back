@@ -32,8 +32,12 @@ import ru.db_editor.repository.TypeOptionRepository;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
+/**
+ * Сервис управления связями между таблицами схемы.
+ */
 @Service
 @RequiredArgsConstructor
 public class RelationshipService {
@@ -46,6 +50,13 @@ public class RelationshipService {
     private final TableRepository tableRepository;
     private final TypeOptionRepository typeOptionRepository;
 
+    /**
+     * Возвращает список связей, доступных пользователю в указанной схеме.
+     *
+     * @param login логин пользователя
+     * @param schemeId идентификатор схемы
+     * @return список кратких описаний связей
+     */
     public List<RelationshipDto> getRelationships(String login, Integer schemeId) {
         getAccessibleScheme(schemeId, login);
 
@@ -56,6 +67,14 @@ public class RelationshipService {
                 .toList();
     }
 
+    /**
+     * Возвращает подробную информацию о связи в указанной схеме.
+     *
+     * @param login логин пользователя
+     * @param relationshipId идентификатор связи
+     * @param schemeId идентификатор схемы
+     * @return подробное описание связи
+     */
     public RelationshipDetailsDto getRelationship(String login, Integer relationshipId, Integer schemeId) {
         getAccessibleScheme(schemeId, login);
         Relationship relationship = getExistingRelationship(relationshipId);
@@ -64,6 +83,14 @@ public class RelationshipService {
         return toDetailsDto(relationship, schemeId);
     }
 
+    /**
+     * Создает новую связь между таблицами указанной схемы.
+     *
+     * @param login логин пользователя
+     * @param schemeId идентификатор схемы
+     * @param request данные создаваемой связи
+     * @return подробное описание созданной связи
+     */
     @Transactional
     public RelationshipDetailsDto createRelationship(String login, Integer schemeId, SaveRelationshipRequest request) {
         getAccessibleScheme(schemeId, login);
@@ -85,13 +112,21 @@ public class RelationshipService {
         return toDetailsDto(relationship, schemeId);
     }
 
+    /**
+     * Переименовывает доступную пользователю связь.
+     *
+     * @param login логин пользователя
+     * @param relationshipId идентификатор связи
+     * @param newName новое имя связи
+     * @return краткое описание переименованной связи
+     */
     public RelationshipDto renameRelationship(String login, Integer relationshipId, String newName) {
         Relationship relationship = getAccessibleRelationship(relationshipId, login);
 
         if (newName == null || newName.isBlank()) {
             throw new AppException(
                     "VALIDATION_ERROR",
-                    "Relationship name cannot be empty",
+                    "Название связи не задано",
                     HttpStatus.BAD_REQUEST
             );
         }
@@ -102,6 +137,15 @@ public class RelationshipService {
         return new RelationshipDto(relationship.getId(), relationship.getName());
     }
 
+    /**
+     * Обновляет параметры и набор атрибутов существующей связи.
+     *
+     * @param login логин пользователя
+     * @param relationshipId идентификатор связи
+     * @param schemeId идентификатор схемы
+     * @param request новые данные связи
+     * @return подробное описание обновленной связи
+     */
     @Transactional
     public RelationshipDetailsDto updateRelationship(
             String login,
@@ -130,6 +174,12 @@ public class RelationshipService {
         return toDetailsDto(relationship, schemeId);
     }
 
+    /**
+     * Удаляет доступную пользователю связь вместе с привязанными атрибутами связи.
+     *
+     * @param login логин пользователя
+     * @param relationshipId идентификатор связи
+     */
     @Transactional
     public void deleteRelationship(String login, Integer relationshipId) {
         Relationship relationship = getAccessibleRelationship(relationshipId, login);
@@ -137,6 +187,13 @@ public class RelationshipService {
         relationshipRepository.delete(relationship);
     }
 
+    /**
+     * Преобразует сущность связи в DTO с полной информацией о таблицах, атрибутах и опциях.
+     *
+     * @param relationship сущность связи
+     * @param schemeId идентификатор схемы
+     * @return DTO с подробной информацией о связи
+     */
     private RelationshipDetailsDto toDetailsDto(Relationship relationship, Integer schemeId) {
         List<RelationshipAttribute> relationshipAttributes =
                 relationshipAttributeRepository.findAllByRelationship_IdOrderByAttribute_IdAsc(relationship.getId());
@@ -166,6 +223,14 @@ public class RelationshipService {
         );
     }
 
+    /**
+     * Сохраняет атрибуты основной и подчиненной сторон связи.
+     *
+     * @param relationship связь, для которой сохраняются атрибуты
+     * @param mainTable таблица основной стороны связи
+     * @param subTable таблица подчиненной стороны связи
+     * @param attributesRequest идентификаторы атрибутов обеих сторон связи
+     */
     private void saveRelationshipAttributes(
             Relationship relationship,
             DbTable mainTable,
@@ -174,6 +239,7 @@ public class RelationshipService {
     ) {
         List<Attribute> mainAttributes = getAttributesForTable(attributesRequest.getMain(), mainTable, true);
         List<Attribute> slaveAttributes = getAttributesForTable(attributesRequest.getSlaves(), subTable, false);
+        ensureAttributeTypesMatch(mainAttributes, slaveAttributes);
 
         List<RelationshipAttribute> relationshipAttributes = new ArrayList<>();
         mainAttributes.forEach(attribute -> relationshipAttributes.add(toRelationshipAttribute(relationship, attribute, true)));
@@ -182,6 +248,14 @@ public class RelationshipService {
         relationshipAttributeRepository.saveAll(relationshipAttributes);
     }
 
+    /**
+     * Создает сущность привязки атрибута к связи.
+     *
+     * @param relationship связь
+     * @param attribute атрибут таблицы
+     * @param first признак основной стороны связи
+     * @return сущность атрибута связи
+     */
     private RelationshipAttribute toRelationshipAttribute(Relationship relationship, Attribute attribute, Boolean first) {
         RelationshipAttribute relationshipAttribute = new RelationshipAttribute();
         relationshipAttribute.setRelationship(relationship);
@@ -191,17 +265,33 @@ public class RelationshipService {
         return relationshipAttribute;
     }
 
+    /**
+     * Загружает список атрибутов и проверяет, что они принадлежат указанной таблице.
+     *
+     * @param attributeIds идентификаторы атрибутов
+     * @param table таблица, которой должны принадлежать атрибуты
+     * @param main признак основной стороны связи
+     * @return список найденных атрибутов
+     */
     private List<Attribute> getAttributesForTable(List<Integer> attributeIds, DbTable table, boolean main) {
         return attributeIds.stream()
                 .map(attributeId -> getAttributeForTable(attributeId, table, main))
                 .toList();
     }
 
+    /**
+     * Загружает атрибут и проверяет его принадлежность таблице и допустимость для стороны связи.
+     *
+     * @param attributeId идентификатор атрибута
+     * @param table таблица, которой должен принадлежать атрибут
+     * @param main признак основной стороны связи
+     * @return найденный атрибут
+     */
     private Attribute getAttributeForTable(Integer attributeId, DbTable table, boolean main) {
         if (attributeId == null) {
             throw new AppException(
                     "VALIDATION_ERROR",
-                    "Attribute id is required",
+                    "Атрибуты не выбраны",
                     HttpStatus.BAD_REQUEST
             );
         }
@@ -209,14 +299,14 @@ public class RelationshipService {
         Attribute attribute = attributeRepository.findById(attributeId)
                 .orElseThrow(() -> new AppException(
                         "ATTRIBUTE_NOT_FOUND",
-                        "Attribute not found",
+                        "Атрибут не найден",
                         HttpStatus.NOT_FOUND
                 ));
 
         if (!attribute.getTable().getId().equals(table.getId())) {
             throw new AppException(
                     "VALIDATION_ERROR",
-                    "Attribute does not belong to the specified table",
+                    "Атрибут не принадлежит выбранной таблице",
                     HttpStatus.BAD_REQUEST
             );
         }
@@ -224,7 +314,7 @@ public class RelationshipService {
         if (main && !Boolean.TRUE.equals(attribute.getIsPk())) {
             throw new AppException(
                     "VALIDATION_ERROR",
-                    "Main relationship attributes must be primary keys",
+                    "Атрибуты основной таблицы должны быть первичными ключами",
                     HttpStatus.BAD_REQUEST
             );
         }
@@ -232,6 +322,35 @@ public class RelationshipService {
         return attribute;
     }
 
+    private void ensureAttributeTypesMatch(List<Attribute> mainAttributes, List<Attribute> slaveAttributes) {
+        if (mainAttributes.size() != slaveAttributes.size()) {
+            throw new AppException(
+                    "VALIDATION_ERROR",
+                    "Атрибуты разного типа",
+                    HttpStatus.BAD_REQUEST
+            );
+        }
+
+        for (int i = 0; i < mainAttributes.size(); i++) {
+            Integer mainTypeId = mainAttributes.get(i).getType() == null ? null : mainAttributes.get(i).getType().getId();
+            Integer slaveTypeId = slaveAttributes.get(i).getType() == null ? null : slaveAttributes.get(i).getType().getId();
+            if (!Objects.equals(mainTypeId, slaveTypeId)) {
+                throw new AppException(
+                        "VALIDATION_ERROR",
+                        "Атрибуты разного типа",
+                        HttpStatus.BAD_REQUEST
+                );
+            }
+        }
+    }
+
+    /**
+     * Загружает связь и проверяет, что пользователь имеет к ней доступ.
+     *
+     * @param relationshipId идентификатор связи
+     * @param login логин пользователя
+     * @return доступная пользователю связь
+     */
     private Relationship getAccessibleRelationship(Integer relationshipId, String login) {
         Relationship relationship = getExistingRelationship(relationshipId);
         List<RelationshipAttribute> attributes =
@@ -243,7 +362,7 @@ public class RelationshipService {
         if (attributes.isEmpty() || !accessible) {
             throw new AppException(
                     "FORBIDDEN",
-                    "You don't have access to this relationship",
+                    "Нет доступа к связи",
                     HttpStatus.FORBIDDEN
             );
         }
@@ -251,11 +370,17 @@ public class RelationshipService {
         return relationship;
     }
 
+    /**
+     * Загружает существующую связь по идентификатору.
+     *
+     * @param relationshipId идентификатор связи
+     * @return найденная связь
+     */
     private Relationship getExistingRelationship(Integer relationshipId) {
         if (relationshipId == null) {
             throw new AppException(
                     "VALIDATION_ERROR",
-                    "Relationship id is required",
+                    "Связь не выбрана",
                     HttpStatus.BAD_REQUEST
             );
         }
@@ -263,16 +388,23 @@ public class RelationshipService {
         return relationshipRepository.findById(relationshipId)
                 .orElseThrow(() -> new AppException(
                         "RELATIONSHIP_NOT_FOUND",
-                        "Relationship not found",
+                        "Связь не найдена",
                         HttpStatus.NOT_FOUND
                 ));
     }
 
+    /**
+     * Загружает схему и проверяет, что она доступна указанному пользователю.
+     *
+     * @param schemeId идентификатор схемы
+     * @param login логин пользователя
+     * @return доступная пользователю схема
+     */
     private Scheme getAccessibleScheme(Integer schemeId, String login) {
         if (schemeId == null) {
             throw new AppException(
                     "VALIDATION_ERROR",
-                    "Scheme id is required",
+                    "Схема не выбрана",
                     HttpStatus.BAD_REQUEST
             );
         }
@@ -280,14 +412,14 @@ public class RelationshipService {
         Scheme scheme = schemeRepository.findById(schemeId)
                 .orElseThrow(() -> new AppException(
                         "SCHEME_NOT_FOUND",
-                        "Scheme not found",
+                        "Схема не найдена",
                         HttpStatus.NOT_FOUND
                 ));
 
         if (!scheme.getAuthor().getLogin().equals(login)) {
             throw new AppException(
                     "FORBIDDEN",
-                    "You don't have access to this scheme",
+                    "Нет доступа к схеме",
                     HttpStatus.FORBIDDEN
             );
         }
@@ -295,11 +427,18 @@ public class RelationshipService {
         return scheme;
     }
 
+    /**
+     * Загружает таблицу и проверяет, что она принадлежит указанной схеме.
+     *
+     * @param tableId идентификатор таблицы
+     * @param schemeId идентификатор схемы
+     * @return таблица из указанной схемы
+     */
     private DbTable getTableInScheme(Integer tableId, Integer schemeId) {
         if (tableId == null) {
             throw new AppException(
                     "VALIDATION_ERROR",
-                    "Table id is required",
+                    "Таблица не выбрана",
                     HttpStatus.BAD_REQUEST
             );
         }
@@ -307,14 +446,14 @@ public class RelationshipService {
         DbTable table = tableRepository.findById(tableId)
                 .orElseThrow(() -> new AppException(
                         "TABLE_NOT_FOUND",
-                        "Table not found",
+                        "Таблица не найдена",
                         HttpStatus.NOT_FOUND
                 ));
 
         if (!table.getScheme().getId().equals(schemeId)) {
             throw new AppException(
                     "VALIDATION_ERROR",
-                    "Table does not belong to the specified scheme",
+                    "Таблица не принадлежит выбранной схеме",
                     HttpStatus.BAD_REQUEST
             );
         }
@@ -322,11 +461,17 @@ public class RelationshipService {
         return table;
     }
 
+    /**
+     * Загружает существующую кардинальность связи.
+     *
+     * @param cardinalityId идентификатор кардинальности
+     * @return найденная кардинальность
+     */
     private Cardinality getExistingCardinality(Integer cardinalityId) {
         if (cardinalityId == null) {
             throw new AppException(
                     "VALIDATION_ERROR",
-                    "Cardinality id is required",
+                    "Кардинальность не выбрана",
                     HttpStatus.BAD_REQUEST
             );
         }
@@ -334,11 +479,17 @@ public class RelationshipService {
         return cardinalityRepository.findById(cardinalityId)
                 .orElseThrow(() -> new AppException(
                         "CARDINALITY_NOT_FOUND",
-                        "Cardinality not found",
+                        "Кардинальность не найдена",
                         HttpStatus.NOT_FOUND
                 ));
     }
 
+    /**
+     * Загружает опцию ссылочного действия, если ее идентификатор передан.
+     *
+     * @param typeOptionId идентификатор опции ссылочного действия
+     * @return найденная опция или null
+     */
     private TypeOption getOptionalTypeOption(Integer typeOptionId) {
         if (typeOptionId == null) {
             return null;
@@ -347,16 +498,21 @@ public class RelationshipService {
         return typeOptionRepository.findById(typeOptionId)
                 .orElseThrow(() -> new AppException(
                         "TYPE_OPTION_NOT_FOUND",
-                        "Type option not found",
+                        "Опция ссылочного действия не найдена",
                         HttpStatus.NOT_FOUND
                 ));
     }
 
+    /**
+     * Проверяет корректность запроса на создание или обновление связи.
+     *
+     * @param request данные связи
+     */
     private void validateSaveRequest(SaveRelationshipRequest request) {
         if (request == null) {
             throw new AppException(
                     "VALIDATION_ERROR",
-                    "Relationship payload is required",
+                    "Данные связи не переданы",
                     HttpStatus.BAD_REQUEST
             );
         }
@@ -364,7 +520,23 @@ public class RelationshipService {
         if (request.getName() == null || request.getName().isBlank()) {
             throw new AppException(
                     "VALIDATION_ERROR",
-                    "Relationship name cannot be empty",
+                    "Название связи не задано",
+                    HttpStatus.BAD_REQUEST
+            );
+        }
+
+        if (request.getMainTableId() == null || request.getSubTableId() == null) {
+            throw new AppException(
+                    "VALIDATION_ERROR",
+                    "Таблица не выбрана",
+                    HttpStatus.BAD_REQUEST
+            );
+        }
+
+        if (request.getMainTableId().equals(request.getSubTableId())) {
+            throw new AppException(
+                    "VALIDATION_ERROR",
+                    "Нельзя соединить одну таблицу",
                     HttpStatus.BAD_REQUEST
             );
         }
@@ -373,7 +545,7 @@ public class RelationshipService {
         if (attributes == null || attributes.getMain() == null || attributes.getSlaves() == null) {
             throw new AppException(
                     "VALIDATION_ERROR",
-                    "Relationship attributes are required",
+                    "Атрибуты не выбраны",
                     HttpStatus.BAD_REQUEST
             );
         }
@@ -381,7 +553,7 @@ public class RelationshipService {
         if (attributes.getMain().isEmpty() || attributes.getSlaves().isEmpty()) {
             throw new AppException(
                     "VALIDATION_ERROR",
-                    "Relationship attributes cannot be empty",
+                    "Атрибуты не выбраны",
                     HttpStatus.BAD_REQUEST
             );
         }
@@ -389,15 +561,21 @@ public class RelationshipService {
         if (attributes.getMain().size() != attributes.getSlaves().size()) {
             throw new AppException(
                     "VALIDATION_ERROR",
-                    "Main and slave attributes count must match",
+                    "Атрибуты разного типа",
                     HttpStatus.BAD_REQUEST
             );
         }
 
-        ensureNoDuplicates(attributes.getMain(), "Main relationship attributes must be unique");
-        ensureNoDuplicates(attributes.getSlaves(), "Slave relationship attributes must be unique");
+        ensureNoDuplicates(attributes.getMain(), "Атрибуты основной таблицы не должны повторяться");
+        ensureNoDuplicates(attributes.getSlaves(), "Атрибуты зависимой таблицы не должны повторяться");
     }
 
+    /**
+     * Проверяет, что в списке идентификаторов нет повторяющихся значений.
+     *
+     * @param values проверяемые значения
+     * @param message сообщение ошибки при наличии дублей
+     */
     private void ensureNoDuplicates(List<Integer> values, String message) {
         Set<Integer> uniqueValues = new LinkedHashSet<>(values);
         if (uniqueValues.size() != values.size()) {
@@ -409,16 +587,29 @@ public class RelationshipService {
         }
     }
 
+    /**
+     * Проверяет, что связь принадлежит указанной схеме.
+     *
+     * @param relationshipId идентификатор связи
+     * @param schemeId идентификатор схемы
+     */
     private void ensureRelationshipBelongsToScheme(Integer relationshipId, Integer schemeId) {
         if (!isRelationshipInScheme(relationshipId, schemeId)) {
             throw new AppException(
                     "RELATIONSHIP_NOT_FOUND",
-                    "Relationship not found",
+                    "Связь не найдена",
                     HttpStatus.NOT_FOUND
             );
         }
     }
 
+    /**
+     * Проверяет, что обе стороны связи полностью находятся в указанной схеме.
+     *
+     * @param relationshipId идентификатор связи
+     * @param schemeId идентификатор схемы
+     * @return true, если связь принадлежит указанной схеме
+     */
     private boolean isRelationshipInScheme(Integer relationshipId, Integer schemeId) {
         List<RelationshipAttribute> attributes =
                 relationshipAttributeRepository.findAllByRelationship_IdOrderByAttribute_IdAsc(relationshipId);
@@ -437,6 +628,14 @@ public class RelationshipService {
         return hasMain && hasSlave && allInScheme;
     }
 
+    /**
+     * Определяет единственную таблицу выбранной стороны связи.
+     *
+     * @param relationshipAttributes атрибуты связи
+     * @param first признак основной стороны связи
+     * @param schemeId идентификатор схемы
+     * @return таблица выбранной стороны связи
+     */
     private DbTable resolveSingleTable(List<RelationshipAttribute> relationshipAttributes, boolean first, Integer schemeId) {
         List<DbTable> tables = relationshipAttributes.stream()
                 .filter(attribute -> Boolean.valueOf(first).equals(attribute.getFirst()))
@@ -448,7 +647,7 @@ public class RelationshipService {
         if (tables.size() != 1) {
             throw new AppException(
                     "RELATIONSHIP_DATA_ERROR",
-                    "Relationship attributes must belong to one table on each side",
+                    "Атрибуты связи должны принадлежать одной таблице на каждой стороне",
                     HttpStatus.CONFLICT
             );
         }
@@ -456,10 +655,22 @@ public class RelationshipService {
         return tables.get(0);
     }
 
+    /**
+     * Преобразует атрибут таблицы в DTO атрибута связи.
+     *
+     * @param attribute атрибут таблицы
+     * @return DTO атрибута связи
+     */
     private RelationshipAttributeDto toRelationshipAttributeDto(Attribute attribute) {
         return new RelationshipAttributeDto(attribute.getId(), attribute.getName());
     }
 
+    /**
+     * Преобразует опцию ссылочного действия в словарный DTO.
+     *
+     * @param typeOption опция ссылочного действия
+     * @return словарный DTO или null
+     */
     private DictionaryDto toDictionaryDto(TypeOption typeOption) {
         if (typeOption == null) {
             return null;

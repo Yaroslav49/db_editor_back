@@ -42,7 +42,7 @@ public class SchemeService {
         User user = userRepository.findByLogin(login)
                 .orElseThrow(() -> new AppException(
                         "USER_NOT_FOUND",
-                        "User not found",
+                        "Пользователь не найден",
                         HttpStatus.NOT_FOUND
                 ));
 
@@ -77,7 +77,7 @@ public class SchemeService {
         User user = userRepository.findByLogin(login)
                 .orElseThrow(() -> new AppException(
                         "USER_NOT_FOUND",
-                        "User not found",
+                        "Пользователь не найден",
                         HttpStatus.NOT_FOUND
                 ));
 
@@ -99,7 +99,7 @@ public class SchemeService {
         Scheme scheme = schemeRepository.findById(schemeId)
                 .orElseThrow(() -> new AppException(
                         "SCHEME_NOT_FOUND",
-                        "Scheme not found",
+                        "Схема не найдена",
                         HttpStatus.NOT_FOUND
                 ));
 
@@ -107,7 +107,7 @@ public class SchemeService {
         if (!scheme.getAuthor().getLogin().equals(login)) {
             throw new AppException(
                     "FORBIDDEN",
-                    "You don't have access to this scheme",
+                    "Нет доступа к схеме",
                     HttpStatus.FORBIDDEN
             );
         }
@@ -115,7 +115,7 @@ public class SchemeService {
         if (newName == null || newName.isBlank()) {
             throw new AppException(
                     "VALIDATION_ERROR",
-                    "Scheme name cannot be empty",
+                    "Название схемы не задано",
                     HttpStatus.BAD_REQUEST
             );
         }
@@ -131,7 +131,7 @@ public class SchemeService {
         Scheme scheme = schemeRepository.findById(schemeId)
                 .orElseThrow(() -> new AppException(
                         "SCHEME_NOT_FOUND",
-                        "Scheme not found",
+                        "Схема не найдена",
                         HttpStatus.NOT_FOUND
                 ));
 
@@ -139,7 +139,7 @@ public class SchemeService {
         if (!scheme.getAuthor().getLogin().equals(login)) {
             throw new AppException(
                     "FORBIDDEN",
-                    "You don't have access to this scheme",
+                    "Нет доступа к схеме",
                     HttpStatus.FORBIDDEN
             );
         }
@@ -151,7 +151,7 @@ public class SchemeService {
         if (schemeId == null) {
             throw new AppException(
                     "VALIDATION_ERROR",
-                    "Scheme id is required",
+                    "Схема не выбрана",
                     HttpStatus.BAD_REQUEST
             );
         }
@@ -159,14 +159,14 @@ public class SchemeService {
         Scheme scheme = schemeRepository.findById(schemeId)
                 .orElseThrow(() -> new AppException(
                         "SCHEME_NOT_FOUND",
-                        "Scheme not found",
+                        "Схема не найдена",
                         HttpStatus.NOT_FOUND
                 ));
 
         if (!scheme.getAuthor().getLogin().equals(login)) {
             throw new AppException(
                     "FORBIDDEN",
-                    "You don't have access to this scheme",
+                    "Нет доступа к схеме",
                     HttpStatus.FORBIDDEN
             );
         }
@@ -232,7 +232,7 @@ public class SchemeService {
         if (tables.size() != 1) {
             throw new AppException(
                     "RELATIONSHIP_DATA_ERROR",
-                    "Relationship attributes must belong to one table on each side",
+                    "Атрибуты связи должны принадлежать одной таблице на каждой стороне",
                     HttpStatus.CONFLICT
             );
         }

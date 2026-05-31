@@ -13,6 +13,7 @@ C:\Users\Yaroslav\Documents\GitHub\db_editor_back\src\main\java\ru\db_editor\mod
 C:\Users\Yaroslav\Documents\GitHub\db_editor_back\src\main\java\ru\db_editor\model\dto\AuthResponse.java
 C:\Users\Yaroslav\Documents\GitHub\db_editor_back\src\main\java\ru\db_editor\model\dto\DataTypeDto.java
 C:\Users\Yaroslav\Documents\GitHub\db_editor_back\src\main\java\ru\db_editor\model\dto\DictionaryDto.java
+C:\Users\Yaroslav\Documents\GitHub\db_editor_back\src\main\java\ru\db_editor\model\dto\ErrorResponse.java
 C:\Users\Yaroslav\Documents\GitHub\db_editor_back\src\main\java\ru\db_editor\model\dto\RelationshipAttributeDto.java
 C:\Users\Yaroslav\Documents\GitHub\db_editor_back\src\main\java\ru\db_editor\model\dto\RelationshipAttributeIdsRequest.java
 C:\Users\Yaroslav\Documents\GitHub\db_editor_back\src\main\java\ru\db_editor\model\dto\RelationshipAttributesDto.java

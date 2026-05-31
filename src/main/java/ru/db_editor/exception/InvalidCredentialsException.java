@@ -6,7 +6,7 @@ public class InvalidCredentialsException extends AppException {
     public InvalidCredentialsException() {
         super(
                 "INVALID_CREDENTIALS",
-                "Invalid login or password",
+                "Неверный логин или пароль",
                 HttpStatus.UNAUTHORIZED
         );
     }

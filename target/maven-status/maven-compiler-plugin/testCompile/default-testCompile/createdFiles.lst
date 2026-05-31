@@ -1,2 +1,4 @@
 ru\db_editor\DbEditorApplicationTests.class
+ru\db_editor\service\sql\SqlScriptGeneratorServiceTest.class
+ru\db_editor\service\relationship\RelationshipServiceTest.class
 ru\db_editor\service\table\TableServiceTest.class
